@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<!-- Bloom & Blur. Copyright (c) 2026 Bloom & Blur contributors. Released under the MIT License; see LICENSE. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloom &amp; Blur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Plan: a game-storefront look. One dark world: near-black page, charcoal panels, white type, a single sky-blue action colour; borderless art cards with the title underneath. */
+:root{color-scheme:dark;--bg:#101014;--panel:#202024;--panel2:#2c2c31;--hover:#3a3a40;--ink:#ffffff;--muted:#a3a3ab;--line:#343437;--accent:#26bbff;--accent-hover:#61cdff;--on-accent:#000000;--warn:#ff5c6c;--dlg:#18181c;--shadow:rgba(0,0,0,.55);--brand:#26bbff;--rb:8px;--rg:10px;--rc:10px;--pill-bg:#26bbff;--pill-ink:#000000;--fav-bg:rgba(16,16,20,.72);--fav-bg-hover:#101014;--fav-ink:#ffffff;--fav-on-bg:#ffffff;--fav-on-ink:#101014;--seg-bg:#101014;--seg-on:#3a3a40;--seg-shadow:none;--bar-line:transparent;
+--display:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:"Inter",system-ui,sans-serif}
+:root[data-mode="light"]{color-scheme:light;--bg:#ffffff;--panel:#ffffff;--panel2:#f3f3f4;--hover:#e7e7e9;--ink:#0d0c22;--muted:#6e6d7a;--line:#e7e7e9;--accent:#0d0c22;--accent-hover:#565564;--on-accent:#ffffff;--warn:#d92d3a;--dlg:#ffffff;--shadow:rgba(13,12,34,.10);--brand:#ea4c89;--rb:99px;--rg:99px;--rc:12px;--pill-bg:#fdecf3;--pill-ink:#d6336c;--fav-bg:#ffffff;--fav-bg-hover:#f3f3f4;--fav-ink:#0d0c22;--fav-on-bg:#ffffff;--fav-on-ink:#ea4c89;--seg-bg:#f3f3f4;--seg-on:#ffffff;--seg-shadow:0 1px 3px rgba(13,12,34,.14);--bar-line:#e7e7e9;
+--display:"Mona Sans","Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--body:"Mona Sans","Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 14px/1.45 var(--body);padding:0 clamp(16px,4vw,56px) 72px;-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.b{background:var(--panel2);border:0;border-radius:var(--rb);padding:7px 11px;font:600 12px/1.2 var(--body);cursor:pointer;transition:background .15s}
+.b:hover{background:var(--hover)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>try{if(localStorage.getItem('swatchloom.theme')==='light')document.documentElement.dataset.mode='light'}catch(e){}</script>
+</head>
+<body>
+
+<style>
+header{display:contents}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 32px;padding:18px 0;background:var(--bg)}
+@media (min-width:900px) and (min-height:560px){.top{position:sticky;top:0;z-index:21;height:60px;padding:0;flex-wrap:nowrap}}
+h1{font:800 20px/1 var(--display);letter-spacing:-.02em;margin:0;white-space:nowrap}
+h1 span{color:var(--brand)}
+nav{display:flex;gap:24px}
+nav a{text-decoration:none;color:var(--muted);font-weight:500;font-size:15px;padding:6px 0;transition:color .15s}
+nav a:hover,nav a[aria-current="page"]{color:var(--ink)}
+nav b{display:inline-block;min-width:20px;text-align:center;font:700 11px/18px var(--body);background:var(--panel2);border-radius:9px;padding:0 6px;margin-left:4px;font-variant-numeric:tabular-nums}
+.theme{margin-left:auto;display:flex;align-items:center;gap:7px;padding:8px 14px;font-size:13px;border-radius:99px!important}
+.theme svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.hero{font:700 clamp(24px,3.4vw,34px)/1.15 var(--display);letter-spacing:-.02em;margin:18px 0 0;text-wrap:balance}
+.lede{margin:8px 0 22px;color:var(--muted);max-width:60ch;font-size:15px}
+kbd{font:600 12px var(--body);border-radius:5px;padding:2px 7px;background:var(--panel2);color:var(--ink)}
+</style>
+<header>
+  <div class="top">
+    <h1>Bloom <span>&amp;</span> Blur</h1>
+    <nav aria-label="Views">
+      <a href="#generate" id="navGen">Generate</a>
+      <a href="#favourites" id="navFav">Favourites <b id="favCount">0</b></a>
+    </nav>
+    <button class="b theme" id="theme" type="button"></button>
+  </div>
+  <p class="hero">Discover a fresh batch of backgrounds</p>
+  <p class="lede">Sleek gradients and modern patterns, twelve at a time. Keep the ones you like and take them away as PNG or SVG. Press <kbd>Space</kbd> for a new batch.</p>
+</header>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 18px;background:var(--panel);border:1px solid var(--bar-line);border-radius:14px;padding:18px 20px}
+.f{display:flex;flex-direction:column;gap:8px;min-width:0}
+.f>span,.f>legend{font:500 12px var(--body);color:var(--muted);padding:0}
+fieldset.f{border:0;margin:0;padding:0}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.seg{display:flex;background:var(--seg-bg);border-radius:calc(var(--rb) + 3px);padding:3px;gap:2px}
+.seg label{padding:6px 11px;cursor:pointer;font-weight:600;font-size:13px;border-radius:var(--rb);color:var(--muted);transition:background .15s,color .15s}
+.seg label:hover{color:var(--ink)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg input:checked+label{background:var(--seg-on);color:var(--ink);box-shadow:var(--seg-shadow)}
+.seg input:focus-visible+label{outline:2px solid var(--accent);outline-offset:1px}
+.pal input[type=color]{appearance:none;-webkit-appearance:none;width:32px;height:36px;padding:0;border:0;border-radius:8px;background:none;cursor:pointer;overflow:hidden}
+.pal input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.pal input[type=color]::-webkit-color-swatch{border:0;border-radius:8px}
+.pal input[type=color]::-moz-color-swatch{border:0;border-radius:8px}
+.pal .b{height:36px}
+.chk{display:flex;align-items:center;gap:7px;cursor:pointer;font-weight:500}
+.chk input{width:17px;height:17px;accent-color:var(--accent);margin:0}
+select,.num{background:var(--panel2);border:0;border-radius:var(--rb);padding:6px 14px;height:36px;font-weight:500}
+select:hover,.num:hover{background:var(--hover)}
+.num{width:80px;font-variant-numeric:tabular-nums}
+.go{margin-left:auto;background:var(--accent);color:var(--on-accent);border:0;border-radius:var(--rg);padding:0 24px;height:42px;font:700 15px var(--body);cursor:pointer;transition:background .15s}
+.go:hover{background:var(--accent-hover)}
+.go:active{transform:translateY(1px)}
+details.styles{margin:14px 0 0}
+details.styles summary{cursor:pointer;color:var(--muted);font-weight:500;width:max-content;padding:4px 0}
+details.styles summary:hover{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0 2px}
+.chips .grp{font:600 12px var(--body);color:var(--ink);align-self:center;margin-right:4px;min-width:150px}
+.chip{border:0;background:transparent;box-shadow:inset 0 0 0 1px var(--line);border-radius:99px;padding:6px 14px;cursor:pointer;color:var(--muted);font-weight:500;font-size:13px}
+.chip[aria-pressed="true"]{background:var(--panel2);box-shadow:none;color:var(--ink)}
+.chip:hover{color:var(--ink)}
+.brk{flex-basis:100%;height:0}
+@media (min-width:900px) and (min-height:560px){.bar{position:sticky;top:60px;z-index:20;box-shadow:0 0 0 12px var(--bg),0 22px 28px -8px var(--shadow)}}
+</style>
+<section class="bar" aria-label="Generator settings">
+  <fieldset class="f"><legend>Make</legend>
+    <div class="seg">
+      <input type="radio" name="mode" id="mBoth" value="both" checked><label for="mBoth">Both</label>
+      <input type="radio" name="mode" id="mGrad" value="g"><label for="mGrad">Gradients</label>
+      <input type="radio" name="mode" id="mPat" value="p"><label for="mPat">Patterns</label>
+    </div>
+  </fieldset>
+  <div class="f"><span>Palette</span>
+    <div class="row pal">
+      <input type="color" id="c0" aria-label="Palette colour 1"><input type="color" id="c1" aria-label="Palette colour 2"><input type="color" id="c2" aria-label="Palette colour 3"><input type="color" id="c3" aria-label="Palette colour 4"><input type="color" id="c4" aria-label="Palette colour 5">
+      <button class="b" id="shuffle" type="button">Shuffle</button>
+      <label class="chk" title="Off: every swatch gets its own palette. On: every swatch uses these five colours."><input type="checkbox" id="lock">Use for all</label>
+    </div>
+  </div>
+  <div class="f"><span>Export size (px)</span>
+    <div class="row">
+      <select id="size" aria-label="Export size">
+        <option value="1920x1080">1920 × 1080 Desktop</option>
+        <option value="2560x1440">2560 × 1440 QHD</option>
+        <option value="3840x2160">3840 × 2160 4K</option>
+        <option value="1080x1080">1080 × 1080 Square post</option>
+        <option value="1080x1350">1080 × 1350 Portrait post</option>
+        <option value="1080x1920">1080 × 1920 Story</option>
+        <option value="1200x630">1200 × 630 Link preview</option>
+        <option value="1500x500">1500 × 500 Banner</option>
+        <option value="custom">Custom</option>
+      </select>
+      <input class="num" id="cw" type="number" min="16" max="8000" value="1600" aria-label="Custom width" hidden>
+      <input class="num" id="ch" type="number" min="16" max="8000" value="1200" aria-label="Custom height" hidden>
+    </div>
+  </div>
+  <div class="f"><span>Grain</span>
+    <select id="grain" aria-label="Grain" title="Fine film grain on previews and exports">
+      <option value="grad">Grain on gradients</option>
+      <option value="all">Grain on everything</option>
+      <option value="off">No grain</option>
+    </select>
+  </div>
+  <button class="go" id="go" type="button">Generate 12</button>
+</section>
+<details class="styles" id="stylesBox">
+  <summary>Styles in the mix</summary>
+  <div class="chips" id="chips"></div>
+</details>
+
+<style>
+.grid{--ar:1.78;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:28px 20px;margin-top:26px}
+.tile{position:relative;display:flex;flex-direction:column;min-width:0}
+.prev{position:relative;display:block;border:0;padding:0;margin:0;background:var(--panel);cursor:pointer;aspect-ratio:var(--ar);width:100%;border-radius:var(--rc);overflow:hidden}
+.prev img{display:block;width:100%;height:100%;object-fit:cover}
+.prev::after{content:"";position:absolute;inset:0;background:#fff;opacity:0;transition:opacity .15s}
+.tile:hover .prev::after{opacity:.1}
+.fav{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:0;background:var(--fav-bg);box-shadow:0 2px 8px rgba(13,12,34,.18);cursor:pointer;display:grid;place-items:center;transition:background .15s}
+.fav:hover{background:var(--fav-bg-hover)}
+.fav svg{width:16px;height:16px;fill:none;stroke:var(--fav-ink);stroke-width:2}
+.fav[aria-pressed="true"]{background:var(--fav-on-bg)}
+.fav[aria-pressed="true"] svg{fill:var(--fav-on-ink);stroke:var(--fav-on-ink)}
+.meta{display:flex;flex-direction:column;gap:3px;padding:12px 0 0}
+.kind{font-size:12px;font-weight:500;color:var(--muted)}
+.name{font-size:16px;font-weight:700;letter-spacing:-.01em}
+.rowb{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.code{font:700 12px/1 var(--body);background:var(--pill-bg);color:var(--pill-ink);border-radius:10px;padding:5px 9px;font-variant-numeric:tabular-nums}
+.acts{display:flex;gap:4px}
+.foot{margin:56px 0 0;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.empty{margin:56px auto;text-align:center;color:var(--muted);max-width:42ch;font-size:15px}
+.more{display:block;margin:36px auto 0;padding:13px 26px;font-size:14px;border-radius:var(--rg)}
+</style>
+<main>
+  <div class="grid" id="grid" aria-live="off"></div>
+  <p class="empty" id="empty" hidden>No favourites yet. Tap the heart on any swatch and it stays here, in this browser, until you remove it.</p>
+  <button class="b more" id="more" type="button">Add 12 more below</button>
+</main>
+<footer class="foot">Bloom &amp; Blur is open source under the MIT License. Everything you generate is yours to use, in personal and commercial work.</footer>
+
+<style>
+dialog{border:0;border-radius:16px;padding:0;background:var(--dlg);color:var(--ink);width:min(920px,calc(100vw - 32px));max-height:calc(100dvh - 32px);box-shadow:0 24px 80px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(0,0,0,.75)}
+.dimg{display:block;width:100%;max-height:62dvh;object-fit:contain;background:var(--bg)}
+.dbody{padding:18px 20px 20px;display:flex;flex-direction:column;gap:14px}
+.dhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
+.dhead h2{font:800 24px var(--display);margin:0;letter-spacing:-.02em}
+.dhead span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button{display:flex;align-items:center;gap:8px;border:0;background:var(--panel2);border-radius:8px;padding:5px 10px 5px 5px;font:600 12px var(--body);cursor:pointer}
+.sw button:hover{background:var(--hover)}
+.sw i{width:20px;height:20px;border-radius:5px}
+.dacts{display:flex;flex-wrap:wrap;gap:8px}
+.dacts .b{padding:11px 16px;font-size:13px;border-radius:var(--rg)}
+.dacts .pri{background:var(--accent);color:var(--on-accent)}
+.dacts .pri:hover{background:var(--accent-hover)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:10px;font-weight:600;max-width:calc(100vw - 32px);z-index:99;box-shadow:0 8px 32px rgba(0,0,0,.5)}
+</style>
+<dialog id="dlg" aria-labelledby="dTitle">
+  <img class="dimg" id="dImg" alt="">
+  <div class="dbody">
+    <div class="dhead"><h2 id="dTitle"></h2><span id="dSpec"></span></div>
+    <div class="sw" id="dSw" aria-label="Palette, click a colour to copy its hex"></div>
+    <div class="dacts">
+      <button class="b pri" data-d="png" type="button">Download PNG</button>
+      <button class="b pri" data-d="svg" type="button">Download SVG</button>
+      <button class="b" data-d="copy" type="button">Copy SVG code</button>
+      <button class="b" data-d="like" type="button">More like this</button>
+      <button class="b" data-d="pal" type="button">Use this palette for all</button>
+      <button class="b" data-d="fav" type="button" id="dFav">Favourite</button>
+      <button class="b" data-d="close" type="button" style="margin-left:auto">Close</button>
+    </div>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+//<pure>
+const G=['mesh','aurora','orb','dream','liquid','halftone','warp','glow','linear','radial','steps'];
+const PO=['flowers','wobble','shadow','stars','spots','pebbles','blobdots','ribbon','rays','topo','flow','tumble'];
+const PG=['bauhaus','dotfade','patch','quilt','dots','stripes','checker','waves','grid','chevron','triangles','plus','hex','truchet','rings'];
+const P=PO.concat(PG);
+const NAME={aurora:'Aurora',orb:'Orb',bauhaus:'Bauhaus',topo:'Contours',flow:'Flow lines',dotfade:'Dot fade',dream:'Dream blur',liquid:'Liquid',halftone:'Halftone',warp:'Warp grid',flowers:'Flowers',wobble:'Wobbly stripes',shadow:'Shadow dots',stars:'Sparkles',patch:'Patchwork',spots:'Spots',pebbles:'Pebbles',tumble:'Tumbled squares',blobdots:'Blob dots',quilt:'Quilt',brush:'Brush marks',ribbon:'Ribbon',rays:'Rays',linear:'Linear',radial:'Radial',mesh:'Mesh',steps:'Steps',glow:'Glow',dots:'Dots',stripes:'Stripes',grid:'Grid',checker:'Checker',argyle:'Argyle',chevron:'Chevron',waves:'Waves',triangles:'Triangles',scales:'Scales',plus:'Plus',hex:'Honeycomb',truchet:'Truchet',confetti:'Confetti',rings:'Rings',sunburst:'Sunburst'};
+const GPAL=[
+['#0b1020','#3b5bff','#8f5bff','#ff5fa2','#ffb86b'],['#ff5f6d','#ffc371','#ff9a8b','#ff6a88','#ffd3a5'],
+['#4facfe','#00f2fe','#43e97b','#38f9d7','#e0fff9'],['#a18cd1','#fbc2eb','#fad0c4','#ffd1ff','#c2e9fb'],
+['#667eea','#764ba2','#f093fb','#f5576c','#ffd86f'],['#0f0c29','#302b63','#7f5af0','#2cb67d','#24243e'],
+['#ff0080','#ff8c00','#ffd500','#ff4d6d','#7928ca'],['#00c6ff','#0072ff','#7f00ff','#e100ff','#0b0b2b'],
+['#f6d365','#fda085','#fbc2eb','#a6c1ee','#fdfbfb'],['#1a2a6c','#b21f1f','#fdbb2d','#ff7e5f','#feb47b'],
+['#d4fc79','#96e6a1','#84fab0','#8fd3f4','#f0fff4'],['#111827','#2563eb','#22d3ee','#a78bfa','#f472b6'],
+['#ffecd2','#fcb69f','#ff9a9e','#fecfef','#a1c4fd'],['#0a0a0a','#ff3d00','#ff9100','#ffea00','#1a1a1a'],
+['#e0c3fc','#8ec5fc','#c2ffd8','#fff1eb','#ace0f9'],['#09203f','#537895','#13547a','#80d0c7','#e6fffb'],
+['#f72585','#7209b7','#3a0ca3','#4361ee','#4cc9f0'],['#06070d','#00e5a0','#00b3ff','#6c5cff','#c6ffea']];
+const PPAL=[
+['#0f172a','#1e293b','#38bdf8','#f8fafc','#f472b6'],['#fafaf9','#1c1917','#f97316','#e7e5e4','#a8a29e'],
+['#111111','#f5f5f5','#2563eb','#d4d4d4','#facc15'],['#f4f1ea','#22333b','#c6ac8f','#5e503f','#eae0d5'],
+['#0b132b','#1c2541','#3a506b','#5bc0be','#f4f4ed'],['#fff7ed','#fb7185','#1e3a8a','#fdba74','#0f766e'],
+['#f24c9a','#f2552c','#1f4fd8','#12a05c','#f6ecd9'],['#e8e4dc','#2f3e46','#84a98c','#cad2c5','#354f52'],
+['#10002b','#3c096c','#7b2cbf','#c77dff','#e0aaff'],['#f8f9fa','#212529','#e63946','#adb5bd','#1d3557'],
+['#ffe8d6','#cb997e','#6b705c','#a5a58d','#3f4238'],['#001219','#005f73','#94d2bd','#ee9b00','#e9d8a6'],
+['#edf2fb','#abc4ff','#3d5a80','#293241','#ee6c4d'],['#18181b','#27272a','#a3e635','#fafafa','#52525b'],
+['#fdf0d5','#003049','#c1121f','#669bbc','#780000'],['#f2e9e4','#22223b','#4a4e69','#9a8c98','#c9ada7'],
+['#f6b21b','#141414','#f3ead8','#ee4f9b','#1e6fdc'],['#eef2ff','#4338ca','#818cf8','#c7d2fe','#1e1b4b']];
+const CURATED=GPAL.concat(PPAL);
+
+function mk(seed){let a=seed>>>0;const r=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  r.f=(lo=0,hi=1)=>lo+r()*(hi-lo);r.i=(lo,hi)=>Math.floor(r.f(lo,hi+1));r.pick=a=>a[Math.floor(r()*a.length)];r.bool=(p=.5)=>r()<p;
+  r.shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};return r}
+const n=v=>+(+v).toFixed(2);
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const lum=h=>{const[r,g,b]=rgb(h);return(.299*r+.587*g+.114*b)/255};
+const mix=(a,b,t)=>{const A=rgb(a),B=rgb(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+const multi=(c,t)=>{if(c.length<2)return c[0];const s=t*(c.length-1),i=Math.min(Math.floor(s),c.length-2);return mix(c[i],c[i+1],s-i)};
+function hsl(h,s,l){h=((h%360)+360)%360;s/=100;l/=100;const k=x=>(x+h/30)%12,a=s*Math.min(l,1-l),f=x=>l-a*Math.max(-1,Math.min(k(x)-3,Math.min(9-k(x),1)));return'#'+[f(0),f(8),f(4)].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('')}
+function genPalette(R){const h=R.f(0,360),m=R.i(0,4);
+  if(m===0)return[hsl(h,70,16),hsl(h+20,75,36),hsl(h+40,80,54),hsl(h+60,85,70),hsl(h+80,90,91)];
+  if(m===1)return[hsl(h,80,50),hsl(h+15,85,66),hsl(h,30,95),hsl(h+180,70,45),hsl(h+180,60,14)];
+  if(m===2)return[hsl(h,85,55),hsl(h+120,75,48),hsl(h+240,80,60),hsl(h+30,90,92),hsl(h+200,50,12)];
+  if(m===3){const s=R.f(45,80);return[12,30,50,72,93].map(l=>hsl(h,s,l))}
+  return[0,50,110,200,280].map(d=>hsl(h+d,R.f(70,95),R.f(80,90)))}
+const randomPalette=(R,grad)=>{const base=R.pick(grad===undefined?CURATED:grad?GPAL:PPAL).slice();return R.bool(.35)?shift(base,R.f(0,360)):base};
+function run(R,pal,k){k=Math.min(k,pal.length);const s=R.i(0,pal.length-k);const c=pal.slice(s,s+k);return R.bool()?c.reverse():c}
+function roles(R,pal){const bg=R.pick(pal);const rest=pal.filter(c=>c!==bg).sort((a,b)=>Math.abs(lum(b)-lum(bg))-Math.abs(lum(a)-lum(bg)));
+  if(!rest.length)rest.push(lum(bg)>.5?'#111111':'#ffffff');return{bg,fg:rest[0],fg2:rest[Math.min(rest.length-1,R.i(1,2))],rest}}
+const full=(W,H,fill,extra='')=>`<rect width="${W}" height="${H}" fill="${fill}"${extra}/>`;
+const stops=c=>c.map((x,i)=>`<stop offset="${n(i/(c.length-1))}" stop-color="${x}"/>`).join('');
+function pat(W,H,bg,w,h,inner,rot){return{d:`<pattern id="p" width="${n(w)}" height="${n(h)}" patternUnits="userSpaceOnUse"${rot?` patternTransform="rotate(${rot})"`:''}>${inner}</pattern>`,b:full(W,H,bg)+full(W,H,'url(#p)')}}
+function linAttr(a){const r=a*Math.PI/180,x=Math.cos(r)/2,y=Math.sin(r)/2;return`x1="${n(.5-x)}" y1="${n(.5-y)}" x2="${n(.5+x)}" y2="${n(.5+y)}"`}
+
+const DRAW={
+linear(R,pal,W,H){const c=run(R,pal,R.i(2,4));return{d:`<linearGradient id="g" ${linAttr(R.f(0,360))}>${stops(c)}</linearGradient>`,b:full(W,H,'url(#g)')}},
+radial(R,pal,W,H){const c=run(R,pal,R.i(2,4)),M=Math.max(W,H);return{d:`<radialGradient id="g" gradientUnits="userSpaceOnUse" cx="${n(R.f(0,1)*W)}" cy="${n(R.f(0,1)*H)}" r="${n(R.f(.7,1.2)*M)}">${stops(c)}</radialGradient>`,b:full(W,H,'url(#g)')}},
+mesh(R,pal,W,H){const c=R.shuffle(pal),M=Math.max(W,H),k=R.i(5,8);let d='',b=full(W,H,c[0]);
+  for(let i=0;i<k;i++){const col=c[(i+1)%c.length];d+=`<radialGradient id="m${i}" gradientUnits="userSpaceOnUse" cx="${n(R.f(-.1,1.1)*W)}" cy="${n(R.f(-.1,1.1)*H)}" r="${n(R.f(.35,.8)*M)}"><stop offset="0" stop-color="${col}"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient>`;b+=full(W,H,`url(#m${i})`)}return{d,b}},
+steps(R,pal,W,H){const c=run(R,pal,R.i(2,3)),k=R.i(4,9),a=R.pick([0,45,90,135,R.f(0,360)]);let s='';
+  for(let i=0;i<k;i++){const col=multi(c,i/(k-1));s+=`<stop offset="${n(i/k)}" stop-color="${col}"/><stop offset="${n((i+1)/k)}" stop-color="${col}"/>`}
+  return{d:`<linearGradient id="g" ${linAttr(a)}>${s}</linearGradient>`,b:full(W,H,'url(#g)')}},
+glow(R,pal,W,H){const c=pal.slice().sort((a,b)=>lum(a)-lum(b)),M=Math.max(W,H),k=R.i(2,4),light=R.bool(.25),base=light?c[c.length-1]:c[0],rest=R.shuffle(light?c.slice(0,-1):c.slice(1));if(!rest.length)rest.push(base);let d='',b=full(W,H,base);
+  for(let i=0;i<k;i++){const col=rest[i%rest.length];d+=`<radialGradient id="m${i}" gradientUnits="userSpaceOnUse" cx="${n(R.pick([0,1,R.f(0,1)])*W)}" cy="${n(R.pick([0,1])*H)}" r="${n(R.f(.45,.9)*M)}"><stop offset="0" stop-color="${col}" stop-opacity=".95"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient>`;b+=full(W,H,`url(#m${i})`)}return{d,b}},
+
+dots(R,pal,W,H,m){const{bg,fg,fg2}=roles(R,pal),u=m*R.f(.035,.11),r=u*R.f(.12,.4),two=R.bool(.4)?fg2:fg,c=(x,y,f)=>`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="${f}"/>`;
+  return pat(W,H,bg,2*u,2*u,c(u/2,u/2,fg)+c(1.5*u,u/2,two)+c(u/2,1.5*u,two)+c(1.5*u,1.5*u,fg),R.bool()?45:0)},
+stripes(R,pal,W,H,m){const{bg,fg,fg2}=roles(R,pal),u=m*R.f(.03,.14),a=u*R.f(.2,.55),thin=R.bool(.45);
+  return pat(W,H,bg,u,u,`<rect width="${n(a)}" height="${n(u)}" fill="${fg}"/>`+(thin?`<rect x="${n(a+(u-a)*.4)}" width="${n((u-a)*.2)}" height="${n(u)}" fill="${fg2}"/>`:''),R.pick([0,45,90,135,n(R.f(0,180))]))},
+grid(R,pal,W,H,m){const{bg,fg,fg2}=roles(R,pal),u=m*R.f(.04,.12),sw=u*R.f(.025,.1),dot=R.bool(.4);
+  return pat(W,H,bg,u,u,`<path d="M${n(u/2)} 0V${n(u)}M0 ${n(u/2)}H${n(u)}" fill="none" stroke="${fg}" stroke-width="${n(sw)}"/>`+(dot?`<circle cx="${n(u/2)}" cy="${n(u/2)}" r="${n(sw*2.2)}" fill="${fg2}"/>`:''),R.bool(.3)?45:0)},
+checker(R,pal,W,H,m){const{bg,fg}=roles(R,pal),u=m*R.f(.04,.14);
+  return pat(W,H,bg,2*u,2*u,`<rect width="${n(u)}" height="${n(u)}" fill="${fg}"/><rect x="${n(u)}" y="${n(u)}" width="${n(u)}" height="${n(u)}" fill="${fg}"/>`,R.bool(.25)?45:0)},
+argyle(R,pal,W,H,m){const{bg,fg,fg2}=roles(R,pal),w=m*R.f(.07,.18),h=w*R.f(1.3,1.9);
+  return pat(W,H,bg,w,h,`<path d="M${n(w/2)} 0L${n(w)} ${n(h/2)}L${n(w/2)} ${n(h)}L0 ${n(h/2)}Z" fill="${fg}"/><path d="M0 0L${n(w)} ${n(h)}M${n(w)} 0L0 ${n(h)}" stroke="${fg2}" stroke-width="${n(w*.025)}" fill="none"/>`)},
+chevron(R,pal,W,H,m){const{bg,fg}=roles(R,pal),w=m*R.f(.06,.18),h=w*R.f(.5,1),sw=h*R.f(.14,.3),a=n(h*.25),b=n(h*.75);
+  return pat(W,H,bg,w,h,`<path d="M${n(-w/2)} ${a}L0 ${b}L${n(w/2)} ${a}L${n(w)} ${b}L${n(w*1.5)} ${a}" fill="none" stroke="${fg}" stroke-width="${n(sw)}"/>`,R.bool(.3)?90:0)},
+waves(R,pal,W,H,m){const{bg,fg}=roles(R,pal),w=m*R.f(.1,.3),h=w*R.f(.25,.5),A=h*R.f(.25,.5),sw=h*R.f(.08,.22),y=n(h/2);
+  return pat(W,H,bg,w,h,`<path d="M${n(-w/2)} ${y}Q${n(-w/4)} ${n(h/2+A)} 0 ${y}T${n(w/2)} ${y}T${n(w)} ${y}T${n(w*1.5)} ${y}" fill="none" stroke="${fg}" stroke-width="${n(sw)}"/>`,R.pick([0,0,90,45]))},
+triangles(R,pal,W,H,m){const{bg,fg,fg2}=roles(R,pal),w=m*R.f(.06,.16),h=w*R.f(.7,1),two=R.bool()?fg2:fg;
+  return pat(W,H,bg,w,2*h,`<path d="M0 ${n(h)}L${n(w/2)} 0L${n(w)} ${n(h)}Z" fill="${fg}"/><path d="M${n(-w/2)} ${n(2*h)}L0 ${n(h)}L${n(w/2)} ${n(2*h)}ZM${n(w/2)} ${n(2*h)}L${n(w)} ${n(h)}L${n(w*1.5)} ${n(2*h)}Z" fill="${two}"/>`,R.pick([0,0,180,90]))},
+scales(R,pal,W,H,m){const{bg,fg,fg2}=roles(R,pal),r=m*R.f(.05,.13),sw=r*R.f(.05,.1),fillIn=R.bool(.35);let s='';
+  [[-.5,[-1,1,3]],[0,[0,2]],[.5,[-1,1,3]],[1,[0,2]],[1.5,[-1,1,3]]].forEach(([cy,xs])=>xs.forEach(cx=>{
+    s+=`<circle cx="${n(cx*r)}" cy="${n(cy*r)}" r="${n(r-sw/2)}" fill="${bg}" stroke="${fg}" stroke-width="${n(sw)}"/><circle cx="${n(cx*r)}" cy="${n(cy*r)}" r="${n(r*.64)}" fill="none" stroke="${fg}" stroke-width="${n(sw)}"/><circle cx="${n(cx*r)}" cy="${n(cy*r)}" r="${n(r*.3)}" fill="${fillIn?fg2:'none'}" stroke="${fg}" stroke-width="${n(sw)}"/>`}));
+  return pat(W,H,bg,2*r,r,s)},
+plus(R,pal,W,H,m){const{bg,fg,fg2}=roles(R,pal),u=m*R.f(.05,.12),a=u*R.f(.25,.36),sw=u*R.f(.06,.16),two=R.bool(.4)?fg2:fg,cap=R.bool()?'round':'butt',
+  p=(x,y,f)=>`<path d="M${n(x+u/2)} ${n(y+a)}V${n(y+u-a)}M${n(x+a)} ${n(y+u/2)}H${n(x+u-a)}" stroke="${f}" stroke-width="${n(sw)}" stroke-linecap="${cap}" fill="none"/>`;
+  return pat(W,H,bg,2*u,2*u,p(0,0,fg)+p(u,u,two),R.bool(.35)?45:0)},
+hex(R,pal,W,H,m){const{bg,fg}=roles(R,pal),s=m*R.f(.03,.08),w=Math.sqrt(3)*s,sw=s*R.f(.06,.2);
+  return pat(W,H,bg,w,3*s,`<path d="M${n(w/2)} 0L${n(w)} ${n(s/2)}V${n(1.5*s)}L${n(w/2)} ${n(2*s)}L0 ${n(1.5*s)}V${n(s/2)}ZM${n(w/2)} ${n(2*s)}V${n(3*s)}" fill="none" stroke="${fg}" stroke-width="${n(sw)}" stroke-linejoin="round"/>`,R.bool(.3)?90:0)},
+truchet(R,pal,W,H,m,seed){const{bg,fg}=roles(R,pal),c=m/R.i(4,10),sw=c*R.f(.08,.32),lines=R.bool(.3),h=c/2,cols=Math.ceil(W/c-.001),rows=Math.ceil(H/c-.001);let d='';
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const x=i*c,y=j*c,flip=mk(seed^Math.imul(i+1,73856093)^Math.imul(j+1,19349663))()<.5;
+    if(lines)d+=flip?`M${n(x)} ${n(y)}L${n(x+c)} ${n(y+c)}`:`M${n(x+c)} ${n(y)}L${n(x)} ${n(y+c)}`;
+    else d+=flip?`M${n(x+h)} ${n(y)}A${n(h)} ${n(h)} 0 0 1 ${n(x)} ${n(y+h)}M${n(x+h)} ${n(y+c)}A${n(h)} ${n(h)} 0 0 1 ${n(x+c)} ${n(y+h)}`
+                :`M${n(x+h)} ${n(y)}A${n(h)} ${n(h)} 0 0 0 ${n(x+c)} ${n(y+h)}M${n(x)} ${n(y+h)}A${n(h)} ${n(h)} 0 0 1 ${n(x+h)} ${n(y+c)}`}
+  return{b:full(W,H,bg)+`<path d="${d}" fill="none" stroke="${fg}" stroke-width="${n(sw)}" stroke-linecap="square"/>`}},
+confetti(R,pal,W,H,m){const{bg,rest}=roles(R,pal),k=R.i(45,110),kinds=R.shuffle(['c','r','t','o','l']).slice(0,R.i(2,5));let b=full(W,H,bg);
+  for(let i=0;i<k;i++){const x=n(R.f(0,W)),y=n(R.f(0,H)),s=n(m*R.f(.015,.06)),f=R.pick(rest),t=R.pick(kinds),tr=`transform="translate(${x} ${y}) rotate(${Math.round(R.f(0,360))})"`;
+    b+=t==='c'?`<circle cx="${x}" cy="${y}" r="${n(s/2)}" fill="${f}"/>`
+      :t==='r'?`<rect x="${n(-s/2)}" y="${n(-s/4)}" width="${s}" height="${n(s/2)}" fill="${f}" ${tr}/>`
+      :t==='t'?`<path d="M0 ${n(-s/2)}L${n(s/2)} ${n(s/2)}L${n(-s/2)} ${n(s/2)}Z" fill="${f}" ${tr}/>`
+      :t==='o'?`<circle cx="${x}" cy="${y}" r="${n(s/2)}" fill="none" stroke="${f}" stroke-width="${n(s*.18)}"/>`
+      :`<path d="M${n(-s)} 0Q${n(-s/2)} ${n(-s*.7)} 0 0T${s} 0" fill="none" stroke="${f}" stroke-width="${n(s*.2)}" stroke-linecap="round" ${tr}/>`}
+  return{b}},
+rings(R,pal,W,H,m){const{bg,fg,fg2}=roles(R,pal),cx=R.f(.1,.9)*W,cy=R.f(.1,.9)*H,step=m*R.f(.025,.09),cols=R.bool(.4)?[fg,bg,fg2,bg]:[fg,bg],D=Math.hypot(Math.max(cx,W-cx),Math.max(cy,H-cy)),k=Math.min(160,Math.ceil(D/step));let b=full(W,H,bg);
+  for(let i=k;i>=1;i--)b+=`<circle cx="${n(cx)}" cy="${n(cy)}" r="${n(i*step)}" fill="${cols[i%cols.length]}"/>`;return{b}},
+sunburst(R,pal,W,H,m){const{bg,fg,fg2}=roles(R,pal),cx=R.pick([.5,.5,R.f(0,1)])*W,cy=R.pick([.5,1,0,R.f(0,1)])*H,k=R.i(8,26)*2,D=W+H,off=R.f(0,6.28),sun=R.bool(.5);let d='';
+  for(let i=0;i<k;i+=2){const a=off+i/k*6.2832,b2=off+(i+1)/k*6.2832;d+=`M${n(cx)} ${n(cy)}L${n(cx+Math.cos(a)*D)} ${n(cy+Math.sin(a)*D)}L${n(cx+Math.cos(b2)*D)} ${n(cy+Math.sin(b2)*D)}Z`}
+  return{b:full(W,H,bg)+`<path d="${d}" fill="${fg}"/>`+(sun?`<circle cx="${n(cx)}" cy="${n(cy)}" r="${n(m*R.f(.08,.2))}" fill="${fg2}"/>`:'')}}
+};
+
+const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],pt=p=>n(p[0])+' '+n(p[1]);
+function smooth(pts){const k=pts.length;let d='M'+pt(mid(pts[k-1],pts[0]));for(let i=0;i<k;i++)d+='Q'+pt(pts[i])+' '+pt(mid(pts[i],pts[(i+1)%k]));return d+'Z'}
+function blob(R,cx,cy,r,wob=.35,k=8){const a0=R.f(0,6.28),pts=[];for(let i=0;i<k;i++){const a=a0+i/k*6.2832,rr=r*(1+R.f(-wob,wob));pts.push([cx+Math.cos(a)*rr,cy+Math.sin(a)*rr])}return smooth(pts)}
+function star(R,cx,cy,ro,ri,k,jit=0){const a0=R.f(0,6.28);let d='';for(let i=0;i<k*2;i++){const a=a0+i/(k*2)*6.2832,rr=(i%2?ri:ro)*(1+R.f(-jit,jit));d+=(i?'L':'M')+n(cx+Math.cos(a)*rr)+' '+n(cy+Math.sin(a)*rr)}return d+'Z'}
+function flower(R,cx,cy,r,col,ccol){const k=R.i(5,6),a0=R.f(0,6.28);let s=`<g fill="${col}"><circle cx="${n(cx)}" cy="${n(cy)}" r="${n(r*.5)}"/>`;for(let i=0;i<k;i++){const a=a0+i/k*6.2832;s+=`<circle cx="${n(cx+Math.cos(a)*r*.55)}" cy="${n(cy+Math.sin(a)*r*.55)}" r="${n(r*.45)}"/>`}return s+`</g><circle cx="${n(cx)}" cy="${n(cy)}" r="${n(r*.2)}" fill="${ccol}"/>`}
+function jgrid(R,W,H,cell,fn,jit=.32){const cols=Math.ceil(W/cell-.01),rows=Math.ceil(H/cell-.01);for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++)fn((i+R.f(-jit,jit))*cell,(j+R.f(-jit,jit))*cell)}
+function other(R,arr,not){const o=arr.filter(c=>c!==not);return o.length?R.pick(o):not}
+const blurF=(id,W,H,sd)=>`<filter id="${id}" filterUnits="userSpaceOnUse" x="${n(-3*sd)}" y="${n(-3*sd)}" width="${n(W+6*sd)}" height="${n(H+6*sd)}" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="${n(sd)}"/></filter>`;
+Object.assign(DRAW,{
+dream(R,pal,W,H,m){const c=R.shuffle(pal),k=R.i(6,10),sd=m*R.f(.05,.09);let s='';
+  for(let i=0;i<k;i++){const col=c[1+i%(c.length-1)]||c[0],x=R.f(0,W),y=R.f(0,H),r=m*R.f(.14,.34);s+=R.bool(.1)?flower(R,x,y,r,col,col):`<path d="${blob(R,x,y,r,.4)}" fill="${col}"/>`}
+  return{d:blurF('bl',W,H,sd),b:full(W,H,c[0])+`<g filter="url(#bl)">${s}</g>`}},
+liquid(R,pal,W,H,m,seed){const c=R.shuffle(pal).slice(0,R.i(3,5)),cx=n(R.f(.2,.8)*W),cy=n(R.f(.2,.8)*H),step=m*R.f(.07,.14),p=n(m*.6),freq=(R.f(1.2,2.6)/m).toFixed(6),sc=n(m*R.f(.35,.7)),sd=n(m*R.f(.015,.04)),k=Math.ceil((Math.hypot(W,H)+m)/step);let s='';
+  for(let i=k;i>=1;i--)s+=`<circle cx="${cx}" cy="${cy}" r="${n(i*step)}" fill="${c[i%c.length]}"/>`;
+  return{d:`<filter id="lq" filterUnits="userSpaceOnUse" x="${-p}" y="${-p}" width="${n(W+2*p)}" height="${n(H+2*p)}" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="2" seed="${seed%991}" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="${sc}" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="${sd}"/></filter>`,
+    b:full(W,H,c[0])+`<g filter="url(#lq)"><rect x="${-p}" y="${-p}" width="${n(W+2*p)}" height="${n(H+2*p)}" fill="${c[0]}"/>${s}</g>`}},
+halftone(R,pal,W,H,m){const c=R.shuffle(pal),bg=c[0],fg=c.slice(1).sort((a,b)=>Math.abs(lum(b)-lum(bg))-Math.abs(lum(a)-lum(bg)))[R.i(0,1)],u=n(m*R.f(.011,.02)),sd=m*R.f(.04,.07),k=R.i(5,9),[r,g,b]=rgb(fg).map(v=>n(v/255));let s='';
+  for(let i=0;i<k;i++)s+=`<path d="${blob(R,R.f(0,W),R.f(0,H),m*R.f(.12,.3),.4)}" fill="#f00"/>`;
+  return{d:blurF('bl',W,H,sd)+`<radialGradient id="hg" r=".72"><stop offset="0" stop-color="#0f0"/><stop offset="1" stop-color="#000"/></radialGradient><pattern id="hd" width="${u}" height="${u}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${u}" height="${u}" fill="url(#hg)"/></pattern><filter id="ht" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 ${r} 0 0 0 0 ${g} 0 0 0 0 ${b} 13.8 12 0 0 -12.6"/></filter>`,
+    b:full(W,H,bg)+`<g filter="url(#ht)">${full(W,H,'#000')}<g filter="url(#bl)">${s}</g>${full(W,H,'url(#hd)',' style="mix-blend-mode:screen"')}</g>`}},
+warp(R,pal,W,H,m,seed){const base=DRAW.mesh(R,pal,W,H),u=n(m*R.f(.05,.09)),p=n(m*.4),line=(R.i(0,pal.length-1),'#ffffff'),freq=(R.f(.8,1.8)/m).toFixed(6),sc=n(m*R.f(.2,.45));
+  return{d:base.d+`<pattern id="gp" width="${u}" height="${u}" patternUnits="userSpaceOnUse"><path d="M${u} 0H0V${u}" fill="none" stroke="${line}" stroke-width="${n(m*.004)}"/></pattern><filter id="wp" filterUnits="userSpaceOnUse" x="${-p}" y="${-p}" width="${n(W+2*p)}" height="${n(H+2*p)}"><feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="1" seed="${seed%991}" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="${sc}" xChannelSelector="R" yChannelSelector="G"/></filter>`,
+    b:base.b+`<g filter="url(#wp)" opacity=".45"><rect x="${-p}" y="${-p}" width="${n(W+2*p)}" height="${n(H+2*p)}" fill="url(#gp)"/></g>`}},
+flowers(R,pal,W,H,m){const{bg,rest}=roles(R,pal),cell=m*R.f(.3,.5);let b=full(W,H,bg);jgrid(R,W,H,cell,(x,y)=>{const col=R.pick(rest);b+=flower(R,x,y,cell*R.f(.36,.56),col,other(R,pal,col))});return{b}},
+wobble(R,pal,W,H,m){const{bg,rest}=roles(R,pal),cs=rest.slice(0,R.i(1,2)),hz=R.bool(.25),A=hz?H:W,B=hz?W:H,w=m*R.f(.05,.13),cnt=Math.ceil(A/w-.01)+1,st=B/6;
+  const edge=x=>{const p=[];for(let i=-1;i<=7;i++)p.push([x+R.f(-.07,.07)*w,i*st]);return p},qs=p=>{let d='';for(let i=1;i<p.length-1;i++)d+='Q'+pt(p[i])+' '+pt(mid(p[i],p[i+1]));return d+'L'+pt(p[p.length-1])};
+  let s='';for(let i=0;i<cnt;i+=2){const l=edge(i*w),r=edge((i+1)*w).reverse();s+=`<path d="M${pt(l[0])}${qs(l)}L${pt(r[0])}${qs(r)}Z" fill="${cs[(i/2)%cs.length]}"/>`}
+  return{b:full(W,H,bg)+(hz?`<g transform="rotate(90) translate(0 ${-W})">${s}</g>`:s)}},
+shadow(R,pal,W,H,m){const{bg,fg,fg2}=roles(R,pal),u=m*R.f(.12,.24),r=u*.36,o=u*R.f(.05,.1),a=R.f(0,6.28);
+  return pat(W,H,bg,u,u,`<circle cx="${n(u/2+Math.cos(a)*o)}" cy="${n(u/2+Math.sin(a)*o)}" r="${n(r)}" fill="${fg2}"/><circle cx="${n(u/2)}" cy="${n(u/2)}" r="${n(r)}" fill="${fg}"/>`,R.bool(.4)?45:0)},
+stars(R,pal,W,H,m){const{bg,fg,rest}=roles(R,pal),many=R.bool(.3),cell=m*R.f(.22,.4);let b=full(W,H,bg);
+  jgrid(R,W,H,cell,(x,y)=>{const ro=cell*R.f(.3,.55);b+=`<path d="${star(R,x,y,ro,ro*R.f(.3,.45),R.i(5,8),.18)}" fill="${many?R.pick(rest):fg}"/>`});return{b}},
+patch(R,pal,W,H,m){{const q=roles(R,pal);pal=[q.bg,q.fg,q.fg2]}const c=m/R.i(3,5),cols=Math.ceil(W/c-.01),rows=Math.ceil(H/c-.01);let b='';
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const x=i*c,y=j*c,cx=x+c/2,cy=y+c/2,r=c*.32,a=R.pick(pal),f=other(R,pal,a),t=R.i(0,5);
+    b+=`<rect x="${n(x)}" y="${n(y)}" width="${n(c+.5)}" height="${n(c+.5)}" fill="${a}"/>`;
+    if(t===0)b+=`<path d="M${n(cx-r)} ${n(cy-r)}L${n(cx+r)} ${n(cy+r)}M${n(cx+r)} ${n(cy-r)}L${n(cx-r)} ${n(cy+r)}" stroke="${f}" stroke-width="${n(r*.3)}" stroke-linecap="round" fill="none"/>`;
+    else if(t===1)b+=`<path d="M${n(cx)} ${n(cy-r)}Q${n(cx)} ${n(cy)} ${n(cx+r)} ${n(cy)}Q${n(cx)} ${n(cy)} ${n(cx)} ${n(cy+r)}Q${n(cx)} ${n(cy)} ${n(cx-r)} ${n(cy)}Q${n(cx)} ${n(cy)} ${n(cx)} ${n(cy-r)}Z" fill="${f}"/>`;
+    else if(t===2)b+=`<path d="${star(R,cx,cy,r,r*.55,R.i(9,13))}" fill="${f}"/>`;
+    else if(t===3)b+=flower(R,cx,cy,r,f,other(R,pal,f));
+    else if(t===4){const k=R.i(3,4),a0=R.f(0,3.14);let d='';for(let q=0;q<k;q++){const an=a0+q/k*3.1416;d+=`M${n(cx-Math.cos(an)*r)} ${n(cy-Math.sin(an)*r)}L${n(cx+Math.cos(an)*r)} ${n(cy+Math.sin(an)*r)}`}b+=`<path d="${d}" stroke="${f}" stroke-width="${n(r*.22)}" stroke-linecap="round" fill="none"/>`}
+    else b+=`<path d="${star(R,cx,cy,r,r*.38,R.i(5,6))}" fill="${f}"/>`}
+  return{b}},
+spots(R,pal,W,H,m){const{bg,fg}=roles(R,pal),cell=m*R.f(.045,.075);let s='';
+  jgrid(R,W,H,cell,(x,y)=>{const r=cell*R.f(.14,.38);if(R.bool(.9))s+=`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}"/>`},.45);return{b:full(W,H,bg)+`<g fill="${fg}">${s}</g>`}},
+pebbles(R,pal,W,H,m){const{bg,fg}=roles(R,pal),cell=m*R.f(.15,.24);let s='';
+  jgrid(R,W,H,cell,(x,y)=>{s+=`<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(cell*R.f(.2,.28))}" ry="${n(cell*R.f(.36,.48))}" transform="rotate(${Math.round(R.f(0,180))} ${n(x)} ${n(y)})"/>`});return{b:full(W,H,bg)+`<g fill="${fg}">${s}</g>`}},
+tumble(R,pal,W,H,m){const{bg,rest}=roles(R,pal),cell=m*R.f(.16,.26);let b=full(W,H,bg);
+  jgrid(R,W,H,cell,(x,y)=>{const s=cell*R.f(.6,.9),col=R.pick(rest),a=Math.round(R.f(-28,28));if(R.bool(.85))b+=`<rect x="${n(x-s/2)}" y="${n(y-s/2)}" width="${n(s)}" height="${n(s)}" rx="${n(s*.04)}" fill="${col}" transform="rotate(${a} ${n(x)} ${n(y)})"/>`});return{b}},
+blobdots(R,pal,W,H,m){const{bg,rest}=roles(R,pal),u=n(m*R.f(.09,.16)),dot=R.pick(rest),k=R.i(4,7);let b=full(W,H,bg);
+  for(let i=0;i<k;i++)b+=`<path d="${blob(R,R.f(0,W),R.f(0,H),m*R.f(.2,.42),.4,7)}" fill="${other(R,rest,dot)}"/>`;
+  return{d:`<pattern id="p" width="${u}" height="${u}" patternUnits="userSpaceOnUse"><circle cx="${n(u/2)}" cy="${n(u/2)}" r="${n(u*.2)}" fill="${dot}"/></pattern>`,b:b+full(W,H,'url(#p)')}},
+quilt(R,pal,W,H,m){{const q=roles(R,pal);pal=[q.bg,q.fg,q.fg2]}let b='';const leaf=(x,y,w,h)=>{const a=R.pick(pal),f=other(R,pal,a),sw=m*R.f(.015,.045),t=R.i(0,4);let d='';
+    if(t<2)for(let p=0;p<w;p+=2*sw){const e=n(Math.min(sw,w-p));d+=`M${n(x+p)} ${n(y)}h${e}v${n(h)}h${-e}z`}
+    else if(t<4)for(let p=0;p<h;p+=2*sw){const e=n(Math.min(sw,h-p));d+=`M${n(x)} ${n(y+p)}h${n(w)}v${e}h${n(-w)}z`}
+    else{const cs=sw*1.6;for(let q=0,jj=0;q<h;q+=cs,jj++)for(let p=(jj%2)*cs;p<w;p+=2*cs){const e=n(Math.min(cs,w-p));d+=`M${n(x+p)} ${n(y+q)}h${e}v${n(Math.min(cs,h-q))}h${-e}z`}}
+    b+=`<rect x="${n(x)}" y="${n(y)}" width="${n(w+.5)}" height="${n(h+.5)}" fill="${a}"/><path d="${d}" fill="${f}"/>`};
+  const split=(x,y,w,h,dp)=>{if(dp===0||(dp<3&&R.bool(.2)))return leaf(x,y,w,h);const t=R.f(.35,.65);if(w>h){split(x,y,w*t,h,dp-1);split(x+w*t,y,w*(1-t),h,dp-1)}else{split(x,y,w,h*t,dp-1);split(x,y+h*t,w,h*(1-t),dp-1)}};
+  split(0,0,W,H,R.i(3,4));return{b}},
+brush(R,pal,W,H,m){const{bg,rest}=roles(R,pal),k=R.i(14,22);let b=full(W,H,bg);
+  for(let c=0;c<k;c++){const cx=R.f(0,W),cy=R.f(0,H),col=R.pick(rest),a0=R.f(0,3.14),sw=m*R.f(.02,.034),q=R.i(10,20);let d='';
+    for(let i=0;i<q;i++){const x=cx+R.f(-.2,.2)*m,y=cy+R.f(-.2,.2)*m,a=a0+R.f(-.45,.45),l=m*R.f(.05,.13);d+=`M${n(x)} ${n(y)}l${n(Math.cos(a)*l)} ${n(Math.sin(a)*l)}`}
+    b+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="${n(sw)}" stroke-linecap="square"/>`}return{b}},
+ribbon(R,pal,W,H,m){const{bg,fg,fg2}=roles(R,pal),rows=R.i(3,6),sp=H/rows,sw=sp*R.f(.4,.62),r=n(sp/2),ang=Math.round(R.f(-25,25)),inner=R.bool(.5);let y=sp/2,dir=1,d=`M${n(-W)} ${n(y)}`;
+  for(let i=0;i<rows;i++){const last=i===rows-1;if(dir>0){if(last)d+=`H${n(2*W)}`;else{const x=n(W*R.f(.7,.92)-sp/2);d+=`H${x}A${r} ${r} 0 0 1 ${x} ${n(y+sp)}`}}else{if(last)d+=`H${n(-W)}`;else{const x=n(W*R.f(.08,.3)+sp/2);d+=`H${x}A${r} ${r} 0 0 0 ${x} ${n(y+sp)}`}}y+=sp;dir=-dir}
+  return{b:full(W,H,bg)+`<g transform="translate(${n(W/2)} ${n(H/2)}) rotate(${ang}) scale(1.45) translate(${n(-W/2)} ${n(-H/2)})" fill="none"><path d="${d}" stroke="${fg}" stroke-width="${n(sw)}"/>${inner?`<path d="${d}" stroke="${fg2}" stroke-width="${n(sw*.1)}" stroke-dasharray="${n(sw*.3)} ${n(sw*.25)}"/>`:''}</g>`}},
+rays(R,pal,W,H,m){const c=R.shuffle(pal),cx=n(W*R.f(.3,.7)),cy=n(H*R.pick([1.05,.5,R.f(.3,1)])),k=R.i(14,30),D=W+H,ws=[];let tot=0;for(let i=0;i<k;i++){const w=R.f(.5,1.5);ws.push(w);tot+=w}
+  let a=R.f(0,6.28),b=full(W,H,c[0]);for(let i=0;i<k;i++){const a2=a+ws[i]/tot*6.2832,e=a2+.004;b+=`<path d="M${cx} ${cy}L${n(cx+Math.cos(a)*D)} ${n(cy+Math.sin(a)*D)}L${n(cx+Math.cos(e)*D)} ${n(cy+Math.sin(e)*D)}Z" fill="${c[i%c.length]}"/>`;a=a2}return{b}}
+});
+
+function toHsl(h){const[r,g,b]=rgb(h).map(v=>v/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;let H=0,S=0;if(d){S=d/(1-Math.abs(2*l-1)||1);H=(mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4)*60}return[H,Math.min(100,S*100),l*100]}
+const shift=(pal,deg)=>pal.map(c=>{const[h,s,l]=toHsl(c);return hsl(h+deg,s,l)});
+const spark=(cx,cy,r,f)=>`<path d="M${n(cx)} ${n(cy-r)}Q${n(cx)} ${n(cy)} ${n(cx+r)} ${n(cy)}Q${n(cx)} ${n(cy)} ${n(cx)} ${n(cy+r)}Q${n(cx)} ${n(cy)} ${n(cx-r)} ${n(cy)}Q${n(cx)} ${n(cy)} ${n(cx)} ${n(cy-r)}Z" fill="${f}"/>`;
+function darkBase(R,pal){const c=pal.slice().sort((a,b)=>lum(a)-lum(b));return{base:lum(c[0])<.2?c[0]:mix(c[0],'#05060c',.82),cols:R.shuffle(c.slice(1))}}
+Object.assign(DRAW,{
+aurora(R,pal,W,H,m){const{base,cols}=darkBase(R,pal),k=R.i(4,7),sd=m*R.f(.06,.1);let s='';
+  for(let i=0;i<k;i++){const x=n(R.f(0,W)),y=n(R.f(.2,1)*H);s+=`<ellipse cx="${x}" cy="${y}" rx="${n(m*R.f(.08,.2))}" ry="${n(m*R.f(.35,.8))}" fill="${cols[i%cols.length]}" opacity="${n(R.f(.55,.95))}" transform="rotate(${Math.round(R.f(-35,35))} ${x} ${y})"/>`}
+  return{d:blurF('bl',W,H,sd),b:full(W,H,base)+`<g filter="url(#bl)">${s}</g>`}},
+orb(R,pal,W,H,m){const{base,cols}=darkBase(R,pal),cx=n(W*R.f(.3,.7)),cy=n(H*R.f(.35,.75)),r=m*R.f(.28,.48),sd=m*R.f(.015,.05);
+  return{d:blurF('bl',W,H,sd)+blurF('gl',W,H,m*.12)+`<linearGradient id="og" ${linAttr(R.f(0,360))}>${stops(cols.slice(0,3))}</linearGradient>`,
+    b:full(W,H,base)+`<circle cx="${cx}" cy="${cy}" r="${n(r*1.15)}" fill="${cols[0]}" opacity=".55" filter="url(#gl)"/><circle cx="${cx}" cy="${cy}" r="${n(r)}" fill="url(#og)" filter="url(#bl)"/>`}},
+flowers(R,pal,W,H,m){const{bg,fg,fg2}=roles(R,pal),cell=m*R.f(.24,.42),two=R.bool(.5);let b=full(W,H,bg);jgrid(R,W,H,cell,(x,y)=>{b+=flower(R,x,y,cell*.42,two&&R.bool(.35)?fg2:fg,bg)},.12);return{b}},
+stars(R,pal,W,H,m){const{bg,fg,fg2}=roles(R,pal),cell=m*R.f(.14,.26);let b=full(W,H,bg);jgrid(R,W,H,cell,(x,y)=>{const r=cell*R.pick([.16,.26,.4]);b+=spark(x,y,r,R.bool(.8)?fg:fg2)},.2);return{b}},
+tumble(R,pal,W,H,m){const{bg,fg,fg2}=roles(R,pal),cell=m*R.f(.14,.24),s=cell*.62;let b=full(W,H,bg);
+  jgrid(R,W,H,cell,(x,y)=>{const col=R.bool(.7)?fg:fg2,a=Math.round(R.f(-12,12));b+=`<rect x="${n(x-s/2)}" y="${n(y-s/2)}" width="${n(s)}" height="${n(s)}" rx="${n(s*.12)}" fill="${col}" transform="rotate(${a} ${n(x)} ${n(y)})"/>`},.08);return{b}},
+bauhaus(R,pal,W,H,m){const{bg,fg,fg2}=roles(R,pal),c=m/R.i(3,6),h=c/2,cols=Math.ceil(W/c-.01),rows=Math.ceil(H/c-.01);let b=full(W,H,bg);
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const x=i*c,y=j*c,t=R.i(0,5),f=R.bool(.65)?fg:fg2,q=R.i(0,3),back=R.bool(.3),tr=` transform="rotate(${q*90} ${n(x+h)} ${n(y+h)})"`;
+    if(back)b+=`<rect x="${n(x)}" y="${n(y)}" width="${n(c+.5)}" height="${n(c+.5)}" fill="${f===fg?fg2:fg}"/>`;
+    if(t===0)b+=`<circle cx="${n(x+h)}" cy="${n(y+h)}" r="${n(h)}" fill="${f}"/>`;
+    else if(t===1)b+=`<path d="M${n(x)} ${n(y)}H${n(x+c)}A${n(c)} ${n(c)} 0 0 1 ${n(x)} ${n(y+c)}Z" fill="${f}"${tr}/>`;
+    else if(t===2)b+=`<path d="M${n(x)} ${n(y+h)}A${n(h)} ${n(h)} 0 0 1 ${n(x+c)} ${n(y+h)}Z" fill="${f}"${tr}/>`;
+    else if(t===3)b+=`<circle cx="${n(x+h)}" cy="${n(y+h)}" r="${n(c*.34)}" fill="none" stroke="${f}" stroke-width="${n(c*.14)}"/>`;
+    else if(t===4)b+=`<path d="M${n(x)} ${n(y)}H${n(x+c)}L${n(x)} ${n(y+c)}Z" fill="${f}"${tr}/>`;
+    else b+=`<circle cx="${n(x+h)}" cy="${n(y+h)}" r="${n(c*.12)}" fill="${f}"/>`}
+  return{b}},
+topo(R,pal,W,H,m){const{bg,fg}=roles(R,pal),cx=R.f(.2,.8)*W,cy=R.f(.2,.8)*H,K=12,w=[],rings=R.i(14,28),step=Math.hypot(W,H)*.95/rings,sw=n(m*R.f(.003,.007)),f=R.f(.6,1.6),ph=R.f(0,6.28);
+  for(let i=0;i<K;i++)w.push(R.f(-.28,.28));let d='';
+  for(let r=1;r<=rings;r++){const pts=[];for(let i=0;i<K;i++){const a=i/K*6.2832,rr=r*step*(1+w[i]+Math.sin(i*f+r*.35+ph)*.06);pts.push([cx+Math.cos(a)*rr,cy+Math.sin(a)*rr])}d+=smooth(pts)}
+  return{b:full(W,H,bg)+`<path d="${d}" fill="none" stroke="${fg}" stroke-width="${sw}"/>`}},
+flow(R,pal,W,H,m){const{bg,fg}=roles(R,pal),L=R.i(18,40),gap=H/L,A=m*R.f(.03,.12),wl=W/R.f(1,2.5),ph=R.f(0,6.28),drift=R.f(.05,.25),sw=n(gap*R.f(.08,.3));let d='';
+  for(let l=-3;l<L+4;l++)for(let q=0;q<=40;q++){const x=q*W/40,y=l*gap+Math.sin(x/wl*6.2832+ph+l*drift)*A*(.55+.45*Math.sin(l*.3+ph));d+=(q?'L':'M')+n(x)+' '+n(y)}
+  return{b:full(W,H,bg)+`<path d="${d}" fill="none" stroke="${fg}" stroke-width="${sw}" stroke-linejoin="round"/>`}},
+dotfade(R,pal,W,H,m){const{bg,fg}=roles(R,pal),u=m/R.i(12,22),fx=R.f(0,1)*W,fy=R.f(0,1)*H,D=Math.hypot(W,H)*R.f(.5,.9),inv=R.bool(),cols=Math.ceil(W/u-.01),rows=Math.ceil(H/u-.01);let s='';
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const x=(i+.5)*u,y=(j+.5)*u,t=Math.min(1,Math.hypot(x-fx,y-fy)/D),r=u*.46*(inv?t:1-t);if(r>u*.03)s+=`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}"/>`}
+  return{b:full(W,H,bg)+`<g fill="${fg}">${s}</g>`}}
+});
+
+function render(spec,W,H,grain){const o=DRAW[spec.t](mk(spec.s),spec.pal,W,H,Math.min(W,H),spec.s);let d=o.d||'',b=o.b;
+  if(grain){d+=`<filter id="n" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="${spec.s%997}"/><feColorMatrix values="1.8 0 0 0 -.4 1.8 0 0 0 -.4 1.8 0 0 0 -.4 0 0 0 0 1"/></filter>`;b+=`<rect width="${W}" height="${H}" filter="url(#n)" opacity=".22" style="mix-blend-mode:overlay"/>`}
+  return`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${d?`<defs>${d}</defs>`:''}${b}</svg>`}
+//</pure>
+
+const $=id=>document.getElementById(id);
+const grid=$('grid'),dlg=$('dlg');
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const seedR=mk((Date.now()^(Math.random()*2**32))>>>0);
+const okSpec=s=>s&&DRAW[s.t]&&Number.isFinite(s.s)&&Array.isArray(s.pal)&&s.pal.length&&s.pal.every(c=>/^#[0-9a-f]{6}$/i.test(c));
+let set=Object.assign({mode:'both',off:[],pal:PPAL[6].slice(),lock:false,size:'1920x1080',cw:1600,ch:1200,grain:'grad'},store.get('swatchloom.set3',{}));
+if(!['off','grad','all'].includes(set.grain))set.grain='grad';if(!Array.isArray(set.off))set.off=[];
+const grainFor=s=>set.grain==='all'||(set.grain==='grad'&&G.includes(s.t));
+if(!okSpec({t:'linear',s:1,pal:set.pal})||set.pal.length!==5)set.pal=PPAL[6].slice();
+let favs=store.get('swatchloom.favs',[]).filter(okSpec),batch=[],view='gen',cur=null;
+const key=s=>s.t+'-'+s.s+'-'+s.pal.join('');
+const isFav=s=>favs.some(f=>key(f)===key(s));
+const code=s=>s.t.toUpperCase()+'-'+(s.s>>>0).toString(16).toUpperCase().padStart(8,'0').slice(-4);
+const uri=svg=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+const clampPx=v=>Math.max(16,Math.min(8000,Math.round(+v)||16));
+function size(){if(set.size==='custom')return[clampPx(set.cw),clampPx(set.ch)];return set.size.split('x').map(Number)}
+function saveSet(){store.set('swatchloom.set3',set)}
+
+let toastT;function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3200)}
+
+function pool(){const on=t=>!set.off.includes(t);return{g:set.mode==='p'?[]:G.filter(on),p:set.mode==='g'?[]:P.filter(on)}}
+function newSpecs(k,like){const out=[],pl=pool();
+  if(!like&&!pl.g.length&&!pl.p.length){toast('Every style is switched off. Turn at least one back on.');$('stylesBox').open=true;return out}
+  for(let i=0;i<k;i++){const t=like?like.t:(pl.g.length&&(!pl.p.length||seedR.bool())?seedR.pick(pl.g):seedR.pick(pl.p));
+    out.push({t,s:Math.floor(seedR()*4294967296),pal:like?like.pal.slice():set.lock?set.pal.slice():randomPalette(seedR,G.includes(t))})}
+  return out}
+
+const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.3-4.4-9.3-9C1.2 8 3.100 4.500 6.700 4.500c2 0 3.600 1 5.300 3 1.700-2 3.300-3 5.300-3 3.600 0 5.500 3.500 4 7-2 4.600-9.300 9-9.300 9z" stroke-linejoin="round"/></svg>';
+function tile(s,i,pw,ph){const el=document.createElement('article');el.className='tile';el.dataset.i=i;const name=NAME[s.t]+' '+code(s).slice(-4),fav=isFav(s);
+  el.innerHTML=`<button class="prev" type="button" data-act="open" aria-label="Open ${name}"><img alt="${NAME[s.t]} swatch" loading="lazy"></button>
+<button class="fav" type="button" data-act="fav" aria-pressed="${fav}" aria-label="${fav?'Remove from':'Add to'} favourites">${HEART}</button>
+<div class="meta"><span class="kind">${G.includes(s.t)?'Gradient':'Pattern'}</span><span class="name">${NAME[s.t]}</span><div class="rowb"><span class="code">#${code(s).slice(-4)}</span><span class="acts"><button class="b" type="button" data-act="png">PNG</button><button class="b" type="button" data-act="svg">SVG</button><button class="b" type="button" data-act="like" title="A new batch in this style and palette">Similar</button></span></div></div>`;
+  el.querySelector('img').src=uri(render(s,pw,ph,grainFor(s)));return el}
+const shown=()=>view==='favs'?favs:batch;
+function paint(){const[W,H]=size();grid.style.setProperty('--ar',Math.max(.62,Math.min(2,W/H)));grid.textContent='';
+  shown().forEach((s,i)=>grid.appendChild(tile(s,i,640,n(640*H/W))));
+  $('empty').hidden=!(view==='favs'&&!favs.length);$('more').hidden=view==='favs'||!batch.length;$('favCount').textContent=favs.length;
+  $('navGen').toggleAttribute('aria-current',view==='gen');$('navFav').toggleAttribute('aria-current',view==='favs');
+  if(view==='gen')$('navGen').setAttribute('aria-current','page');else $('navFav').setAttribute('aria-current','page')}
+function generate(like){const fresh=newSpecs(12,like);if(!fresh.length)return;batch=fresh;if(view!=='gen'){view='gen';location.hash='generate'}paint();window.scrollTo({top:0})}
+function toggleFav(s){const k=key(s),i=favs.findIndex(f=>key(f)===k);if(i>=0)favs.splice(i,1);else favs.unshift({t:s.t,s:s.s,pal:s.pal.slice()});store.set('swatchloom.favs',favs);return i<0}
+
+/* export */
+const capP=(window.claude&&window.claude.use)?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
+async function save(filename,data){const cap=await capP;
+  if(cap){try{await cap.save({filename,data});toast('Saved '+filename)}catch(e){const c=e&&e.code;
+    toast(c==='declined'?'Download cancelled.':c==='rate_limited'?'One download at a time. Try again in a moment.':c==='host_unavailable'?'This app cannot save files. Open the page in a browser to download.':'Downloads are not available in this view. Copy the SVG code instead.')}return}
+  const blob=data instanceof Blob?data:new Blob([data],{type:'image/svg+xml'}),a=document.createElement('a'),url=URL.createObjectURL(blob);
+  a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('Downloading '+filename)}
+function toPng(svg,W,H){return new Promise((res,rej)=>{const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})),im=new Image();
+  im.onload=()=>{try{const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(im,0,0,W,H);URL.revokeObjectURL(url);c.toBlob(b=>b?res(b):rej(new Error('encode')),'image/png')}catch(e){rej(e)}};
+  im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('render'))};im.src=url})}
+const fname=(s,W,H,ext)=>`bloomblur-${code(s).toLowerCase()}-${W}x${H}.${ext}`;
+async function act(a,s){const[W,H]=size();
+  if(a==='svg')return save(fname(s,W,H,'svg'),render(s,W,H,grainFor(s)));
+  if(a==='png'){toast(`Rendering PNG at ${W} × ${H}…`);try{await save(fname(s,W,H,'png'),await toPng(render(s,W,H,grainFor(s)),W,H))}catch(e){toast('The PNG could not be rendered at this size. Try a smaller export size, or download the SVG.')}return}
+  if(a==='copy'){try{await navigator.clipboard.writeText(render(s,W,H,grainFor(s)));toast('SVG code copied.')}catch(e){toast('Copying was blocked by the browser. Download the SVG instead.')}return}
+  if(a==='like'){if(dlg.open)dlg.close();generate(s);toast('12 more in '+NAME[s.t]+' with the same palette.');return}
+  if(a==='pal'){set.pal=s.pal.concat(s.pal).slice(0,5);set.lock=true;syncControls();recolour();saveSet();if(dlg.open)dlg.close();toast('Palette applied to every swatch.');return}
+  if(a==='fav'){const on=toggleFav(s);paint();if(dlg.open)$('dFav').textContent=on?'Remove favourite':'Favourite';return}
+  if(a==='open')openDlg(s)}
+function openDlg(s){cur=s;const[W,H]=size();$('dImg').src=uri(render(s,1280,n(1280*H/W),grainFor(s)));$('dImg').alt=NAME[s.t]+' swatch, large preview';
+  $('dTitle').textContent=NAME[s.t];$('dSpec').textContent=code(s)+' · '+W+' × '+H+' px';$('dFav').textContent=isFav(s)?'Remove favourite':'Favourite';
+  const sw=$('dSw');sw.textContent='';s.pal.forEach(c=>{const b=document.createElement('button');b.type='button';b.title='Copy '+c;const i=document.createElement('i');i.style.background=c;b.append(i,c.toUpperCase());
+    b.onclick=async()=>{try{await navigator.clipboard.writeText(c.toUpperCase());toast(c.toUpperCase()+' copied.')}catch(e){toast('Copying was blocked by the browser.')}};sw.appendChild(b)});
+  if(!dlg.open)dlg.showModal()}
+
+/* controls */
+function recolour(){if(set.lock){batch.forEach(s=>s.pal=set.pal.slice());if(view==='gen')paint()}}
+function syncControls(){document.querySelectorAll('input[name=mode]').forEach(r=>r.checked=r.value===set.mode);
+  for(let i=0;i<5;i++)$('c'+i).value=set.pal[i];$('lock').checked=set.lock;$('grain').value=set.grain;
+  $('size').value=set.size;if($('size').value!==set.size){set.size='1920x1080';$('size').value=set.size}
+  $('cw').value=set.cw;$('ch').value=set.ch;$('cw').hidden=$('ch').hidden=set.size!=='custom';
+  const chips=$('chips');chips.textContent='';
+  [['Gradients',G,'p'],['Organic patterns',PO,'g'],['Geometric patterns',PG,'g']].forEach(([label,arr,hideIn],gi)=>{if(set.mode===hideIn)return;if(gi&&chips.children.length){const br=document.createElement('span');br.className='brk';chips.appendChild(br)}
+    const l=document.createElement('span');l.className='grp';l.textContent=label;chips.appendChild(l);
+    arr.forEach(t=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=NAME[t];b.dataset.t=t;b.setAttribute('aria-pressed',!set.off.includes(t));chips.appendChild(b)})})}
+document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{set.mode=r.value;saveSet();syncControls();generate()}));
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const t=b.dataset.t,i=set.off.indexOf(t);if(i>=0)set.off.splice(i,1);else set.off.push(t);b.setAttribute('aria-pressed',i>=0);saveSet()});
+for(let i=0;i<5;i++)$('c'+i).addEventListener('input',e=>{set.pal[i]=e.target.value;if(!set.lock){set.lock=true;$('lock').checked=true}recolour();saveSet()});
+$('shuffle').onclick=()=>{set.pal=randomPalette(seedR,set.mode==='g');syncControls();recolour();saveSet()};
+$('lock').onchange=e=>{set.lock=e.target.checked;recolour();saveSet()};
+$('grain').onchange=e=>{set.grain=e.target.value;saveSet();paint()};
+$('size').onchange=e=>{set.size=e.target.value;saveSet();syncControls();paint()};
+['cw','ch'].forEach(id=>$(id).addEventListener('change',e=>{set[id]=clampPx(e.target.value);e.target.value=set[id];saveSet();paint()}));
+$('go').onclick=()=>generate();
+$('more').onclick=()=>{batch=batch.concat(newSpecs(12));paint()};
+grid.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const s=shown()[+b.closest('.tile').dataset.i];if(s)act(b.dataset.act,s)});
+dlg.addEventListener('click',e=>{if(e.target===dlg)return dlg.close();const b=e.target.closest('[data-d]');if(!b||!cur)return;if(b.dataset.d==='close')return dlg.close();act(b.dataset.d,cur)});
+document.addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||dlg.open||e.metaKey||e.ctrlKey||e.altKey)return;const t=e.target;if(t&&t.closest&&t.closest('input,select,textarea,button,a,summary,[contenteditable]'))return;e.preventDefault();generate()});
+function route(){view=location.hash==='#favourites'?'favs':'gen';paint()}
+window.addEventListener('hashchange',route);
+
+const root=document.documentElement,themeBtn=$('theme'),SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/></svg>',MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z" stroke-linejoin="round"/></svg>';
+function syncTheme(){const light=root.dataset.mode==='light';themeBtn.innerHTML=(light?MOON:SUN)+'<span>'+(light?'Dark theme':'Light theme')+'</span>'}
+themeBtn.onclick=()=>{const light=root.dataset.mode==='light';if(light)delete root.dataset.mode;else root.dataset.mode='light';try{localStorage.setItem('swatchloom.theme',light?'dark':'light')}catch(e){}syncTheme()};syncTheme();
+function start(data){if(data&&Array.isArray(data.batch))batch=data.batch.filter(okSpec);syncControls();if(!batch.length)batch=newSpecs(12);if(!batch.length){set.off=[];batch=newSpecs(12);syncControls()}route()}
+const hot=window.claude&&window.claude.hot;
+try{hot&&hot.snapshot&&hot.snapshot(()=>({batch}))}catch(e){}
+if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
+</script>
+</body>
+</html>
